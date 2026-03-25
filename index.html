@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard Sebaran Calon Lokasi Kawasan Nelayan Maju dan Perikanan (KNMP) 2026 - Kementerian Kelautan dan Perikanan">
+  <title>Dashboard Sebaran Lokasi KNMP 2026 | KKP</title>
+  <link rel="icon" type="image/png" href="logo-kkp.png">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="header-logo">
+          <img src="logo-kkp.png" alt="Logo KKP">
+        </div>
+        <div class="header-title">
+          <h1>Dashboard Sebaran Calon Lokasi KNMP 2026</h1>
+          <span class="subtitle">Kementerian Kelautan dan Perikanan — Biro Perencanaan</span>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="pulse"></span>
+        <span id="totalBadge">1.269 Lokasi</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main-container">
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" id="summaryCards">
+      <div class="summary-card card-total">
+        <div class="card-icon">📍</div>
+        <div class="card-value" id="cardTotal">0</div>
+        <div class="card-label">Total Lokasi</div>
+      </div>
+      <div class="summary-card card-provinsi">
+        <div class="card-icon">🗺️</div>
+        <div class="card-value" id="cardProvinsi">0</div>
+        <div class="card-label">Provinsi</div>
+      </div>
+      <div class="summary-card card-hub">
+        <div class="card-icon">⭐</div>
+        <div class="card-value" id="cardHub">0</div>
+        <div class="card-label">Calon Hub</div>
+      </div>
+      <div class="summary-card card-penyangga">
+        <div class="card-icon">🔗</div>
+        <div class="card-value" id="cardPenyangga">0</div>
+        <div class="card-label">Calon Penyangga</div>
+      </div>
+      <div class="summary-card card-survei">
+        <div class="card-icon">✅</div>
+        <div class="card-value" id="cardSurvei">0</div>
+        <div class="card-label">Sudah Survei</div>
+      </div>
+      <div class="summary-card card-belum">
+        <div class="card-icon">⏳</div>
+        <div class="card-value" id="cardBelum">0</div>
+        <div class="card-label">Belum Survei</div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="filters-bar" id="filtersBar">
+      <div class="filter-label">🔍 Filter</div>
+      <div class="filter-group">
+        <label for="filterProvinsi">Provinsi</label>
+        <select class="filter-select" id="filterProvinsi">
+          <option value="">Semua Provinsi</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterKlaster">Klaster</label>
+        <select class="filter-select" id="filterKlaster">
+          <option value="">Semua Klaster</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterStatus">Status</label>
+        <select class="filter-select" id="filterStatus">
+          <option value="">Semua Status</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterFungsi">Fungsi</label>
+        <select class="filter-select" id="filterFungsi">
+          <option value="">Semua Fungsi</option>
+        </select>
+      </div>
+      <button class="btn-reset" id="btnReset" onclick="resetFilters()">Reset Filter</button>
+    </section>
+
+    <!-- Map -->
+    <section class="map-section">
+      <div class="section-title">Peta Sebaran Lokasi KNMP</div>
+      <div class="panel">
+        <div id="map"></div>
+      </div>
+    </section>
+
+    <!-- Chart: Province Distribution (Full Width) -->
+    <section class="chart-full">
+      <div class="section-title">Distribusi per Provinsi</div>
+      <div class="panel chart-container">
+        <canvas id="chartProvinsi"></canvas>
+      </div>
+    </section>
+
+    <!-- Charts Row: Klaster, Status, Fungsi -->
+    <section class="charts-row">
+      <div>
+        <div class="section-title">Distribusi per Klaster Wilayah</div>
+        <div class="panel chart-container">
+          <canvas id="chartKlaster"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">Status Survei</div>
+        <div class="panel chart-container">
+          <canvas id="chartStatus"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">Fungsi KNMP</div>
+        <div class="panel chart-container">
+          <canvas id="chartFungsi"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Table -->
+    <section class="table-section">
+      <div class="section-title">Data Lokasi KNMP</div>
+      <div class="panel">
+        <div class="table-controls">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari desa, kecamatan, kabupaten..." oninput="handleSearch()">
+          </div>
+          <div class="table-info" id="tableInfo">Menampilkan 0 dari 0 data</div>
+        </div>
+        <div class="data-table-wrapper">
+          <table class="data-table" id="dataTable">
+            <thead>
+              <tr>
+                <th onclick="sortTable('no')">No <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('klaster')">Klaster <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('provinsi')">Provinsi <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('kabkota')">Kab/Kota <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('kecamatan')">Kecamatan <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('desa')">Desa/Kelurahan <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('sumber')">Sumber <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('status')">Status <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('fungsi')">Fungsi <span class="sort-icon">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Dashboard Sebaran Calon Lokasi KNMP 2026 — Data per 25 Maret 2026</p>
+    <p>Biro Perencanaan, Kementerian Kelautan dan Perikanan Republik Indonesia</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
